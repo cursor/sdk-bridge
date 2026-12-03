@@ -262,6 +262,8 @@ message LocalAgentOptions {
   // Explicit multi-root workspace folders. When set, project skills/rules and
   // request-context workspace metadata cover every entry.
   repeated string dirs = 7;
+  // When false, "project" rules for extra dirs leave out the AGENTS.md above each root.
+  optional bool load_parent_rules = 8;
 }
 
 message SandboxOptions {

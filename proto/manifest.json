@@ -1,6 +1,6 @@
 {
   "protocol": "sdk.v1",
-  "sdkVersion": "1.5.3",
+  "sdkVersion": "1.5.4",
   "sourceRepo": "anysphere/everysphere",
-  "sourceCommit": "9c2f62804dacbed6e4b48aaba26c9f43bad7a123"
+  "sourceCommit": "1b1e379ce9a6e3ed7bdbf0a88d231389668ae008"
 }
