@@ -212,6 +212,9 @@ message SendOptions {
   AgentModeOption mode = 6;
   // Cloud-only per-send options.
   CloudSendOptions cloud = 7;
+  // JSON Schema object the run's final reply must match. Local agents only.
+  // Unset keeps the reply free text.
+  google.protobuf.Struct output_schema = 8;
 }
 
 message LocalSendOptions {
@@ -449,6 +452,9 @@ message RunResult {
   // Request id of the run's first attempt, which Cursor support uses to look
   // the run up. Unset when the SDK has no request id for the run.
   optional string request_id = 12;
+  // Parsed final reply of a run sent with SendOptions.output_schema, set when
+  // the reply matched the schema. Unset for every other run.
+  optional google.protobuf.Value structured_output = 13;
 }
 
 message RunGitInfo {
