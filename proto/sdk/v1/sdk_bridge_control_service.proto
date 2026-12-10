@@ -24,6 +24,9 @@ service SdkBridgeControlService {
   // startup. Lets clients that attach to an already-running bridge register
   // host execute handlers. Same-host (loopback) only.
   rpc SetToolCallback(SetToolCallbackRequest) returns (SetToolCallbackResponse);
+  // Point the bridge at a host-process credential callback server. Same-host
+  // (loopback) only; keeps callback bearer tokens off process argv and env.
+  rpc SetCredentialCallback(SetCredentialCallbackRequest) returns (SetCredentialCallbackResponse);
 }
 
 message PingRequest {}
@@ -60,3 +63,13 @@ message SetToolCallbackRequest {
 }
 
 message SetToolCallbackResponse {}
+
+message SetCredentialCallbackRequest {
+  // Connect base URL of the host credential callback server. Empty clears the
+  // currently configured callback.
+  string url = 1;
+  // Bearer token the bridge presents on GetCredential RPCs.
+  string auth_token = 2;
+}
+
+message SetCredentialCallbackResponse {}

@@ -196,6 +196,10 @@ message AgentOptions {
   // vocabulary as `tools`; deny wins when both are set. An empty list is a
   // no-op. Local agents only for now.
   repeated string disallowed_tools = 11;
+  // Host credential provider identifier resolved via
+  // SdkCredentialCallbackService.GetCredential. Mutually exclusive with
+  // api_key.
+  string credential_provider_id = 12;
 }
 
 message SendOptions {

@@ -28,6 +28,10 @@ message CursorRequestOptions {
   // Cursor API key. When empty, the bridge may fall back to process env
   // (e.g. CURSOR_API_KEY) depending on how it was launched.
   string api_key = 1;
+  // Host credential provider identifier resolved via
+  // SdkCredentialCallbackService.GetCredential. Mutually exclusive with
+  // api_key.
+  string credential_provider_id = 2;
 }
 
 message MeRequest {

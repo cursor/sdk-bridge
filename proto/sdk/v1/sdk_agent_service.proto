@@ -265,6 +265,7 @@ message ListAgentsOptions {
   string pr_url = 5;
   optional bool include_archived = 6;
   string api_key = 7;
+  string credential_provider_id = 8;
 }
 
 message ListRunsOptions {
@@ -273,6 +274,7 @@ message ListRunsOptions {
   Runtime runtime = 3;
   string cwd = 4;
   string api_key = 5;
+  string credential_provider_id = 6;
 }
 
 message GetRunOptions {
@@ -280,11 +282,13 @@ message GetRunOptions {
   string cwd = 2;
   string agent_id = 3;
   string api_key = 4;
+  string credential_provider_id = 5;
 }
 
 message AgentOperationOptions {
   string cwd = 1;
   string api_key = 2;
+  string credential_provider_id = 3;
 }
 
 message GetAgentMessagesOptions {
@@ -293,4 +297,5 @@ message GetAgentMessagesOptions {
   Runtime runtime = 3;
   string cwd = 4;
   string api_key = 5;
+  string credential_provider_id = 6;
 }
