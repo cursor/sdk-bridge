@@ -63,4 +63,8 @@ message SdkErrorDetails {
   // Suggested wait before retrying, when known.
   optional google.protobuf.Duration retry_after = 6;
   optional RateLimitInfo rate_limit = 7;
+  // The SDK's string error code, such as "agent_busy" or a Cursor API code
+  // like "user_required". sdk_error_code has no value for most API codes.
+  // Older RPCs leave it unset so their clients keep the codes they match on.
+  optional string code = 8;
 }

@@ -22,6 +22,32 @@ service SdkCursorService {
   rpc ListModels(ListModelsRequest) returns (ListModelsResponse);
   // Repositories the authenticated account can use with cloud agents.
   rpc ListRepositories(ListRepositoriesRequest) returns (ListRepositoriesResponse);
+  // Create a Project. The response's run is the coordinator's first turn,
+  // which the bridge holds so WaitLiveRun / ObserveRun / CancelRun reach it.
+  // Never retried: a repeat creates a second Project.
+  rpc CreateProject(CreateProjectRequest) returns (CreateProjectResponse);
+  rpc ListProjects(ListProjectsRequest) returns (ListProjectsResponse);
+  rpc GetProject(GetProjectRequest) returns (GetProjectResponse);
+  rpc UpdateProject(UpdateProjectRequest) returns (UpdateProjectResponse);
+  rpc ArchiveProject(ArchiveProjectRequest) returns (ArchiveProjectResponse);
+  rpc UnarchiveProject(UnarchiveProjectRequest) returns (UnarchiveProjectResponse);
+  rpc JoinProject(JoinProjectRequest) returns (JoinProjectResponse);
+  rpc GetProjectAccess(GetProjectAccessRequest) returns (GetProjectAccessResponse);
+  rpc UpdateProjectAccess(UpdateProjectAccessRequest) returns (UpdateProjectAccessResponse);
+  // Invite teammates to a Project. Never retried: an email that matches no
+  // teammate is sent a team invite.
+  rpc InviteToProject(InviteToProjectRequest) returns (InviteToProjectResponse);
+  rpc ListProjectInvites(ListProjectInvitesRequest) returns (ListProjectInvitesResponse);
+  rpc RevokeProjectInvite(RevokeProjectInviteRequest) returns (RevokeProjectInviteResponse);
+  // The workers of the caller's coordinator in the Project.
+  rpc ListProjectAgents(ListProjectAgentsRequest) returns (ListProjectAgentsResponse);
+  // Send a prompt to a service account's chat in a Project. The response's
+  // run is the turn the prompt started, held by the bridge. Never retried:
+  // a repeat without a conversation key opens a second chat.
+  rpc SendProjectChat(SendProjectChatRequest) returns (SendProjectChatResponse);
+  rpc ListProjectChats(ListProjectChatsRequest) returns (ListProjectChatsResponse);
+  rpc GetProjectChat(GetProjectChatRequest) returns (GetProjectChatResponse);
+  rpc ListProjectChatAgents(ListProjectChatAgentsRequest) returns (ListProjectChatAgentsResponse);
 }
 
 message CursorRequestOptions {
@@ -56,4 +82,309 @@ message ListRepositoriesRequest {
 
 message ListRepositoriesResponse {
   repeated SdkRepository items = 1;
+}
+
+// Status and access values are the Cursor API's strings, passed through so a
+// value the API adds later reaches callers unchanged.
+
+message SdkProjectAppearance {
+  optional string icon = 1;
+  optional string color = 2;
+}
+
+message SdkProject {
+  string id = 1;
+  optional string name = 2;
+  // "ACTIVE" or "ARCHIVED".
+  string status = 3;
+  SdkProjectAppearance appearance = 4;
+  // The caller's own coordinator. Unset when the caller has no live one.
+  optional string coordinator_agent_id = 5;
+  string created_at = 6;
+  string updated_at = 7;
+  string url = 8;
+}
+
+// A file written to the Project's Agent Store before the coordinator's
+// first turn.
+message SdkProjectFile {
+  // Store-relative, such as "docs/brief.md".
+  string path = 1;
+  optional string mime_type = 2;
+  oneof body {
+    string content = 3;
+    string content_base64 = 4;
+  }
+}
+
+message SdkProjectFileWritten {
+  string path = 1;
+  uint64 size_bytes = 2;
+  string etag = 3;
+}
+
+message SdkWebhook {
+  // Must use https.
+  string url = 1;
+  // Signs each delivery with HMAC-SHA256.
+  string secret = 2;
+}
+
+message SdkProjectAccess {
+  string project_id = 1;
+  // "invite_only" or "team".
+  string general_access = 2;
+  // "allowed" or "blocked".
+  string service_accounts = 3;
+  SdkProjectAccessCaller you = 4;
+}
+
+message SdkProjectAccessCaller {
+  // "owner", "member", "invitee" or "none".
+  string role = 1;
+  bool can_join = 2;
+  // A server-defined reason code, set only when can_join is false.
+  optional string not_joinable_reason = 3;
+}
+
+message SdkProjectChat {
+  string id = 1;
+  string project_id = 2;
+  optional string conversation_key = 3;
+  // "ACTIVE" or "ARCHIVED".
+  string status = 4;
+  string created_at = 5;
+  string updated_at = 6;
+  string url = 7;
+}
+
+message ProjectPageOptions {
+  // 0 lets the server choose.
+  uint32 limit = 1;
+  string cursor = 2;
+}
+
+message CreateProjectRequest {
+  CursorRequestOptions options = 1;
+  // Client-generated "bc-<uuid>". Cannot be combined with files.
+  optional string project_id = 2;
+  optional string name = 3;
+  ModelSelection model = 4;
+  CloudEnvironment env = 5;
+  repeated CloudRepository repos = 6;
+  SdkProjectAppearance appearance = 7;
+  // The coordinator's first message. Unset, the coordinator starts on its own.
+  UserMessage prompt = 8;
+  repeated SdkProjectFile files = 9;
+}
+
+message CreateProjectResponse {
+  SdkProject project = 1;
+  RunSnapshot run = 2;
+  repeated SdkProjectFileWritten files = 3;
+}
+
+message ListProjectsRequest {
+  CursorRequestOptions options = 1;
+  ProjectPageOptions page = 2;
+  bool include_archived = 3;
+}
+
+message ListProjectsResponse {
+  repeated SdkProject items = 1;
+  // Empty when there are no further pages.
+  string next_cursor = 2;
+}
+
+message GetProjectRequest {
+  CursorRequestOptions options = 1;
+  string project_id = 2;
+}
+
+message GetProjectResponse {
+  SdkProject project = 1;
+}
+
+message UpdateProjectRequest {
+  CursorRequestOptions options = 1;
+  string project_id = 2;
+  // At least one of name and appearance is set.
+  optional string name = 3;
+  SdkProjectAppearance appearance = 4;
+}
+
+message UpdateProjectResponse {}
+
+message ArchiveProjectRequest {
+  CursorRequestOptions options = 1;
+  string project_id = 2;
+}
+
+message ArchiveProjectResponse {}
+
+message UnarchiveProjectRequest {
+  CursorRequestOptions options = 1;
+  string project_id = 2;
+}
+
+message UnarchiveProjectResponse {}
+
+message JoinProjectRequest {
+  CursorRequestOptions options = 1;
+  string project_id = 2;
+  ModelSelection model = 3;
+}
+
+message JoinProjectResponse {
+  SdkProject project = 1;
+}
+
+message GetProjectAccessRequest {
+  CursorRequestOptions options = 1;
+  string project_id = 2;
+}
+
+message GetProjectAccessResponse {
+  SdkProjectAccess access = 1;
+}
+
+message UpdateProjectAccessRequest {
+  CursorRequestOptions options = 1;
+  string project_id = 2;
+  // The API takes one setting per request.
+  oneof setting {
+    string general_access = 3;
+    string service_accounts = 4;
+  }
+}
+
+message UpdateProjectAccessResponse {
+  SdkProjectAccess access = 1;
+}
+
+// A teammate by the user ID the Admin API's team members list returns, or by
+// email.
+message SdkProjectInvitee {
+  oneof invitee {
+    string user_id = 1;
+    string email = 2;
+  }
+}
+
+message SdkProjectInviteResult {
+  // The invitee as the request named it.
+  oneof invitee {
+    string user_id = 1;
+    string email = 2;
+  }
+  // "invited", "already_invited", "already_member", "not_a_teammate" or
+  // "unavailable".
+  string status = 3;
+}
+
+message SdkProjectInvite {
+  string user_id = 1;
+  string display_name = 2;
+  optional string email = 3;
+  bool invited_by_you = 4;
+}
+
+message InviteToProjectRequest {
+  CursorRequestOptions options = 1;
+  string project_id = 2;
+  // 1 to 10 invitees.
+  repeated SdkProjectInvitee invitees = 3;
+}
+
+message InviteToProjectResponse {
+  string project_id = 1;
+  // One per invitee, in request order.
+  repeated SdkProjectInviteResult results = 2;
+}
+
+message ListProjectInvitesRequest {
+  CursorRequestOptions options = 1;
+  string project_id = 2;
+}
+
+message ListProjectInvitesResponse {
+  repeated SdkProjectInvite items = 1;
+}
+
+message RevokeProjectInviteRequest {
+  CursorRequestOptions options = 1;
+  string project_id = 2;
+  string user_id = 3;
+}
+
+message RevokeProjectInviteResponse {
+  string project_id = 1;
+  string user_id = 2;
+  // "revoked", "not_invited" or "already_member".
+  string status = 3;
+}
+
+message ListProjectAgentsRequest {
+  CursorRequestOptions options = 1;
+  string project_id = 2;
+  ProjectPageOptions page = 3;
+}
+
+message ListProjectAgentsResponse {
+  repeated SdkAgentInfo items = 1;
+  // Empty when there are no further pages.
+  string next_cursor = 2;
+}
+
+message SendProjectChatRequest {
+  CursorRequestOptions options = 1;
+  string project_id = 2;
+  UserMessage prompt = 3;
+  // Prompts that share a key go to one chat. Unset, each prompt opens a new
+  // chat.
+  optional string conversation_key = 4;
+  ModelSelection model = 5;
+  map<string, McpServerConfig> mcp_servers = 6;
+  // Taken only when the prompt opens a new chat.
+  SdkWebhook webhook = 7;
+}
+
+message SendProjectChatResponse {
+  SdkProjectChat chat = 1;
+  RunSnapshot run = 2;
+}
+
+message ListProjectChatsRequest {
+  CursorRequestOptions options = 1;
+  string project_id = 2;
+  ProjectPageOptions page = 3;
+}
+
+message ListProjectChatsResponse {
+  repeated SdkProjectChat items = 1;
+  // Empty when there are no further pages.
+  string next_cursor = 2;
+}
+
+message GetProjectChatRequest {
+  CursorRequestOptions options = 1;
+  string project_id = 2;
+  string chat_id = 3;
+}
+
+message GetProjectChatResponse {
+  SdkProjectChat chat = 1;
+}
+
+message ListProjectChatAgentsRequest {
+  CursorRequestOptions options = 1;
+  string project_id = 2;
+  string chat_id = 3;
+  ProjectPageOptions page = 4;
+}
+
+message ListProjectChatAgentsResponse {
+  repeated SdkAgentInfo items = 1;
+  // Empty when there are no further pages.
+  string next_cursor = 2;
 }
