@@ -171,6 +171,15 @@ message ToolList {
   repeated string names = 1;
 }
 
+message SystemPrompt {
+  oneof prompt {
+    // Replaces Cursor's built-in system prompt.
+    string replace = 1;
+    // Keeps Cursor's built-in system prompt and adds this text after it.
+    string append = 2;
+  }
+}
+
 message AgentOptions {
   ModelSelection model = 1;
   string api_key = 2;
@@ -200,6 +209,10 @@ message AgentOptions {
   // SdkCredentialCallbackService.GetCredential. Mutually exclusive with
   // api_key.
   string credential_provider_id = 12;
+  // Replace or extend the system prompt for the main agent loop. Unset keeps
+  // the default; blank text fails CreateAgent/ResumeAgent. Not persisted on
+  // the agent. Local agents only for now.
+  SystemPrompt system_prompt = 13;
 }
 
 message SendOptions {
@@ -271,6 +284,10 @@ message LocalAgentOptions {
   repeated string dirs = 7;
   // When false, "project" rules for extra dirs leave out the AGENTS.md above each root.
   optional bool load_parent_rules = 8;
+  // When true, the host decides each operation the agent's runs need approved
+  // (@cursor/sdk `local.onToolApproval`) via
+  // SdkCustomToolCallbackService.CallToolApproval.
+  bool has_tool_approval_handler = 9;
 }
 
 message SandboxOptions {

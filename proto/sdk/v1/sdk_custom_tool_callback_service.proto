@@ -11,17 +11,21 @@ option java_package = "com.cursor.sdk.v1";
 option ruby_package = "Cursor::Sdk::V1";
 option swift_prefix = "CursorSdkV1";
 
-// Custom-tool callbacks from the bridge to a host process.
+// Custom-tool and tool-approval callbacks from the bridge to a host process.
 //
 // When a local agent defines custom tools, the bridge forwards each tool
 // execution to the host over CallCustomTool. Tool metadata travels with
 // CreateAgent / Send options; only execution round-trips to the host.
+//
+// When a local agent sets local.has_tool_approval_handler, the bridge asks the
+// host to decide each operation its runs need approved over CallToolApproval.
 //
 // Hosts implement this service and register it with the bridge via
 // SdkBridgeControlService.SetToolCallback (or an equivalent launch-time
 // configuration).
 service SdkCustomToolCallbackService {
   rpc CallCustomTool(CallCustomToolRequest) returns (CallCustomToolResponse);
+  rpc CallToolApproval(CallToolApprovalRequest) returns (CallToolApprovalResponse);
 }
 
 message CallCustomToolRequest {
@@ -39,4 +43,20 @@ message CallCustomToolResponse {
   // Tool result as a JSON object. Common shapes include a plain string value,
   // a structured object, or a content envelope recognized by the SDK.
   google.protobuf.Struct result = 1;
+}
+
+message CallToolApprovalRequest {
+  // Agent whose local options set has_tool_approval_handler.
+  string agent_id = 1;
+  // The operation as a @cursor/sdk `ToolApprovalRequest` JSON object, keyed by
+  // `kind` ("shell", "write", "delete", "read", "mcp"). New kinds may be
+  // added; hosts should decide kinds they do not know.
+  google.protobuf.Struct request = 2;
+}
+
+message CallToolApprovalResponse {
+  // A @cursor/sdk `ToolApprovalDecision` JSON object: {"kind": "approved"} or
+  // {"kind": "rejected", "reason": string, "interrupt"?: bool}. An unset or
+  // malformed decision rejects the operation.
+  google.protobuf.Struct decision = 1;
 }
