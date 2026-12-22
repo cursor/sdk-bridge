@@ -45,6 +45,14 @@ enum AgentInfoStatus {
   AGENT_INFO_STATUS_ERROR = 3;
 }
 
+// Whether a cloud agent is working, as the Cloud Agents API reports it.
+enum CloudAgentLifecycleStatus {
+  CLOUD_AGENT_LIFECYCLE_STATUS_UNSPECIFIED = 0;
+  CLOUD_AGENT_LIFECYCLE_STATUS_ACTIVE = 1;
+  CLOUD_AGENT_LIFECYCLE_STATUS_IDLE = 2;
+  CLOUD_AGENT_LIFECYCLE_STATUS_ARCHIVED = 3;
+}
+
 // Cursor setting sources accepted by local agent options.
 enum SettingSource {
   SETTING_SOURCE_UNSPECIFIED = 0;
@@ -394,6 +402,8 @@ message CloudAgentInfo {
   // Caller-owned string tags set at creation via
   // `CloudAgentOptions.metadata`.
   map<string, string> metadata = 3;
+  CloudAgentLifecycleStatus lifecycle_status = 4;
+  optional string latest_run_id = 5;
 }
 
 // Per-turn or cumulative token counts.
@@ -453,6 +463,9 @@ message RunSnapshot {
   // Request id of the run's first attempt, which Cursor support uses to look
   // the run up. Unset when the SDK has no request id for the run.
   optional string request_id = 12;
+  // When the run last changed, as of the SDK's last read of it. Set for cloud
+  // runs only.
+  google.protobuf.Timestamp updated_at = 13;
 }
 
 message RunResult {
